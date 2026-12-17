@@ -1,0 +1,12 @@
+*
+!.gitignore
+!README.md
+!/product.user.js
+!/order-customer.user.js
+!/business.user.js
+!/customer.user.js
+!/shipping.user.js
+!/deposit.user.js
+!/inventory.user.js
+!/barcode.user.js
+!/flow.user.js
