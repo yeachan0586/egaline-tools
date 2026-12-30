@@ -345,8 +345,10 @@
     .badge.manual_increase { background: var(--brand-bg); color: var(--brand); }
     .badge.manual_decrease { background: var(--red-bg); color: var(--red); }
     .badge.new_product { background: #e0f2fe; color: #0369a1; }
+    .badge.name_changed { background: #e0e7ff; color: #3730a3; }
     .badge.init { background: #edf2f8; color: #54697f; }
     .delta.norestore { background: var(--amber-bg); color: var(--amber); }
+    .delta.renamed { background: #e0e7ff; color: #3730a3; }
     .cause-detail { color: #314963; font-size: 12px; }
     .src-tag {
       display: inline-block;
@@ -476,6 +478,7 @@
             <button type="button" class="chip" data-cause="manual_increase">수동 증가 (+)</button>
             <button type="button" class="chip" data-cause="manual_decrease">수동 차감 (-)</button>
             <button type="button" class="chip" data-cause="new_product">신규 등록</button>
+            <button type="button" class="chip" data-cause="name_changed">상품명 변경</button>
             <button type="button" class="chip" data-cause="cancel_restored">취소 · 재고복원</button>
             <button type="button" class="chip" data-cause="cancel_no_restore">취소 · 복원안함</button>
           </div>
@@ -515,7 +518,7 @@
 
   <dialog id="guideDlg">
     <div class="dlg-head">
-      <h2>⚙️ 카페24 실시간 웹훅(90075 · 90001 · 90026 · 90072) 연결 안내</h2>
+      <h2>⚙️ 카페24 실시간 웹훅(90075 · 90001 · 90002 · 90026 · 90072) 연결 안내</h2>
       <button type="button" id="btnCloseGuide">닫기</button>
     </div>
     <p class="small-muted" style="margin:0 0 8px">
@@ -528,7 +531,7 @@
     <ol class="steps">
       <li><a href="https://developers.cafe24.com" target="_blank" rel="noopener">카페24 개발자센터(developers.cafe24.com)</a> 로그인 → 기존 <b>이가라인 애널리틱스</b> 앱 선택</li>
       <li>좌측 메뉴 <b>앱 설정 → 웹훅(Webhook) 설정</b> 클릭</li>
-      <li>이벤트 목록에서 <b><code>90075</code> (재고 변동)</b>, <b><code>90001</code> (신규 상품 등록)</b>, <b><code>90026</code> / <code>90072</code> (주문 취소 · 재고복원 여부)</b>가 연결되어 있습니다. <i>(일반 주문 차감은 자동 제외)</i></li>
+      <li>이벤트 목록에서 <b><code>90075</code> (재고 변동)</b>, <b><code>90001</code> (신규 상품 등록)</b>, <b><code>90002</code> (상품명 변경)</b>, <b><code>90026</code> / <code>90072</code> (주문 취소 · 재고복원 여부)</b>가 연결되어 있습니다. <i>(일반 주문 차감은 자동 제외)</i></li>
       <li><b>Endpoint URL</b>에 위 주소를 붙여넣고 저장 후, 우측 상단의 <b>전체 재고 스냅샷 동기화</b>를 1회 눌러 기준 재고를 저장하면 완료!</li>
     </ol>
     <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -590,6 +593,7 @@
       manual_increase: '수동 증가/입고',
       manual_decrease: '수동 차감',
       new_product: '신규 등록',
+      name_changed: '상품명 변경',
       init: '초기 기록'
     };
 
@@ -698,8 +702,9 @@
         const newTxt = fmtNum(r.new_qty);
         const d = r.delta;
         const isNoRestore = r.cause === 'cancel_no_restore';
-        const deltaCls = isNoRestore ? 'norestore' : (d === null || d === undefined || d === 0 ? 'zero' : d > 0 ? 'plus' : 'minus');
-        const deltaTxt = isNoRestore ? '복원안함' : (d === null || d === undefined ? '초기' : (d > 0 ? '+' : '') + fmtNum(d));
+        const isRenamed = r.cause === 'name_changed';
+        const deltaCls = isNoRestore ? 'norestore' : isRenamed ? 'renamed' : (d === null || d === undefined || d === 0 ? 'zero' : d > 0 ? 'plus' : 'minus');
+        const deltaTxt = isNoRestore ? '복원안함' : isRenamed ? '명칭변경' : (d === null || d === undefined ? '초기' : (d > 0 ? '+' : '') + fmtNum(d));
         const causeCls = CAUSE_LABEL[r.cause] ? r.cause : 'init';
         const causeLabel = CAUSE_LABEL[r.cause] || r.cause;
         const isLive = String(r.source || '').startsWith('webhook');
