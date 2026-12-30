@@ -340,11 +340,13 @@
       white-space: nowrap;
     }
     .badge.order { background: var(--blue-bg); color: var(--blue); }
-    .badge.cancel { background: var(--purple-bg); color: var(--purple); }
+    .badge.cancel, .badge.cancel_restored { background: var(--purple-bg); color: var(--purple); }
+    .badge.cancel_no_restore { background: var(--amber-bg); color: var(--amber); }
     .badge.manual_increase { background: var(--brand-bg); color: var(--brand); }
     .badge.manual_decrease { background: var(--red-bg); color: var(--red); }
     .badge.new_product { background: #e0f2fe; color: #0369a1; }
     .badge.init { background: #edf2f8; color: #54697f; }
+    .delta.norestore { background: var(--amber-bg); color: var(--amber); }
     .cause-detail { color: #314963; font-size: 12px; }
     .src-tag {
       display: inline-block;
@@ -436,9 +438,9 @@
         <div class="sub">주문·취소 외 직접 수량 변경</div>
       </div>
       <div class="kpi">
-        <div class="label">주문 차감 · 취소 복구</div>
+        <div class="label">주문 취소 (복원 / 미복원)</div>
         <div class="val" id="kpiOrder">-</div>
-        <div class="sub" id="kpiOrderSub">자동 주문 대조 결과</div>
+        <div class="sub" id="kpiOrderSub">운영자 취소 시 재고복원 여부</div>
       </div>
       <div class="kpi">
         <div class="label">총 변동 수량 합계</div>
@@ -474,8 +476,8 @@
             <button type="button" class="chip" data-cause="manual_increase">수동 증가 (+)</button>
             <button type="button" class="chip" data-cause="manual_decrease">수동 차감 (-)</button>
             <button type="button" class="chip" data-cause="new_product">신규 등록</button>
-            <button type="button" class="chip" data-cause="order">주문 차감</button>
-            <button type="button" class="chip" data-cause="cancel">취소/반품 복구</button>
+            <button type="button" class="chip" data-cause="cancel_restored">취소 · 재고복원</button>
+            <button type="button" class="chip" data-cause="cancel_no_restore">취소 · 복원안함</button>
           </div>
           <div id="productFilterBar" style="display:none;align-items:center;gap:8px">
             <span class="pill ok" id="productFilterLabel"></span>
@@ -513,7 +515,7 @@
 
   <dialog id="guideDlg">
     <div class="dlg-head">
-      <h2>⚙️ 카페24 실시간 웹훅(90075 · 90001) 연결 안내</h2>
+      <h2>⚙️ 카페24 실시간 웹훅(90075 · 90001 · 90026 · 90072) 연결 안내</h2>
       <button type="button" id="btnCloseGuide">닫기</button>
     </div>
     <p class="small-muted" style="margin:0 0 8px">
@@ -526,7 +528,7 @@
     <ol class="steps">
       <li><a href="https://developers.cafe24.com" target="_blank" rel="noopener">카페24 개발자센터(developers.cafe24.com)</a> 로그인 → 기존 <b>이가라인 애널리틱스</b> 앱 선택</li>
       <li>좌측 메뉴 <b>앱 설정 → 웹훅(Webhook) 설정</b> 클릭</li>
-      <li>이벤트 목록에서 <b><code>90075</code> (쇼핑몰 품목 재고가 변동된 경우)</b> 및 <b><code>90001</code> (쇼핑몰에 상품이 등록된 경우)</b> 체크 <i>(선택: <code>90150</code> 품절상태 변경도 함께 체크 가능)</i></li>
+      <li>이벤트 목록에서 <b><code>90075</code> (재고 변동)</b>, <b><code>90001</code> (신규 상품 등록)</b>, <b><code>90026</code> / <code>90072</code> (주문 취소 · 재고복원 여부)</b>가 연결되어 있습니다. <i>(일반 주문 차감은 자동 제외)</i></li>
       <li><b>Endpoint URL</b>에 위 주소를 붙여넣고 저장 후, 우측 상단의 <b>전체 재고 스냅샷 동기화</b>를 1회 눌러 기준 재고를 저장하면 완료!</li>
     </ol>
     <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -582,7 +584,9 @@
 
     const CAUSE_LABEL = {
       order: '주문 차감',
-      cancel: '취소/반품 복구',
+      cancel: '취소 · 재고복원',
+      cancel_restored: '취소 · 재고복원',
+      cancel_no_restore: '취소 · 복원안함',
       manual_increase: '수동 증가/입고',
       manual_decrease: '수동 차감',
       new_product: '신규 등록',
@@ -617,8 +621,10 @@
       if (!s) return;
       $('kpiTotal').textContent = fmtNum(s.totalEvents) + '건';
       $('kpiManual').textContent = fmtNum(s.manualCount) + '건';
-      $('kpiOrder').textContent = `${fmtNum(s.orderCount)} / ${fmtNum(s.cancelCount)}`;
-      $('kpiOrderSub').textContent = `주문 차감 ${fmtNum(s.orderCount)}건 · 취소 복구 ${fmtNum(s.cancelCount)}건`;
+      const restored = s.cancelRestoredCount ?? s.cancelCount ?? 0;
+      const noRestore = s.cancelNoRestoreCount ?? 0;
+      $('kpiOrder').textContent = `${fmtNum(restored)} / ${fmtNum(noRestore)}`;
+      $('kpiOrderSub').textContent = `재고복원 ${fmtNum(restored)}건 · 복원안함 ${fmtNum(noRestore)}건`;
       const net = s.totalAdded - s.totalSubtracted;
       $('kpiDelta').textContent = (net > 0 ? '+' : '') + fmtNum(net);
       $('kpiDeltaSub').textContent = `증가 +${fmtNum(s.totalAdded)} / 차감 -${fmtNum(s.totalSubtracted)}`;
@@ -691,8 +697,9 @@
         const prevTxt = r.prev_qty === null || r.prev_qty === undefined ? '최초' : fmtNum(r.prev_qty);
         const newTxt = fmtNum(r.new_qty);
         const d = r.delta;
-        const deltaCls = d === null || d === undefined || d === 0 ? 'zero' : d > 0 ? 'plus' : 'minus';
-        const deltaTxt = d === null || d === undefined ? '초기' : (d > 0 ? '+' : '') + fmtNum(d);
+        const isNoRestore = r.cause === 'cancel_no_restore';
+        const deltaCls = isNoRestore ? 'norestore' : (d === null || d === undefined || d === 0 ? 'zero' : d > 0 ? 'plus' : 'minus');
+        const deltaTxt = isNoRestore ? '복원안함' : (d === null || d === undefined ? '초기' : (d > 0 ? '+' : '') + fmtNum(d));
         const causeCls = CAUSE_LABEL[r.cause] ? r.cause : 'init';
         const causeLabel = CAUSE_LABEL[r.cause] || r.cause;
         const isLive = String(r.source || '').startsWith('webhook');
@@ -779,9 +786,10 @@
         const res = await fetch(API_BASE + '/sync', { method: 'POST' });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || '동기화 실패');
+        const skipTxt = data.skippedOrders ? ` (일반 주문차감 ${fmtNum(data.skippedOrders)}건 제외)` : '';
         const msg = data.isBaseline
           ? `초기 기준 스냅샷 완료! 총 ${fmtNum(data.snapshotsSaved)}개 품목의 현재고를 저장했습니다.`
-          : `재고 스냅샷 대조 완료! ${fmtNum(data.snapshotsSaved)}개 품목 확인 · 새 변동 ${fmtNum(data.changesRecorded)}건 기록됨.`;
+          : `재고 스냅샷 대조 완료! ${fmtNum(data.snapshotsSaved)}개 품목 확인 · 새 변동 ${fmtNum(data.changesRecorded)}건 기록됨.${skipTxt}`;
         showBanner(`<span>${esc(msg)}</span>`, 'ok');
         await loadHistory({ silent: true });
       } catch (err) {
