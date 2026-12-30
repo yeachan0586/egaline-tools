@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>이가라인 · 카페24 재고 변동이력</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --line: #dfe7f1;
+      --text: #16283d;
+      --muted: #60758c;
+      --brand: #0f6b5f;
+      --brand-bg: #e4f6f2;
+      --blue: #1858b4;
+      --blue-bg: #e7f0ff;
+      --red: #be2626;
+      --red-bg: #ffecec;
+      --amber: #9b5208;
+      --amber-bg: #fff3df;
+      --purple: #6b35b3;
+      --purple-bg: #f2eaff;
+      --shadow: 0 4px 18px rgba(17, 38, 66, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e9eff7;
+      color: #34506e;
+    }
+    .pill.ok { background: var(--brand-bg); color: var(--brand); }
+    .pill.warn { background: var(--amber-bg); color: var(--amber); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .btn-link {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 8px 13px;
+      font: 700 13px/1.2 inherit;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover, .btn-link:hover { background: #f0f5fb; border-color: #c2d2e5; }
+    button:disabled { opacity: 0.55; cursor: default; }
+    button.primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    button.primary:hover { background: #0c584e; }
+    .banner {
+      background: #fff8eb;
+      border: 1px solid #f2d5a4;
+      color: #7c4308;
+      border-radius: 12px;
+      padding: 12px 15px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .banner.info {
+      background: #eef6ff;
+      border-color: #c6defc;
+      color: #16488d;
+    }
+    .banner.ok {
+      background: var(--brand-bg);
+      border-color: #b4e5dc;
+      color: #0b584d;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi .val { font-size: 24px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .filter-bar {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdff;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 9px 34px 9px 12px;
+      border: 1px solid #c9d7e6;
+      border-radius: 9px;
+      font: 14px/1.3 inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    .search-box input:focus {
+      outline: 2px solid rgba(15, 107, 95, 0.22);
+      border-color: var(--brand);
+    }
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 7px;
+      font-size: 15px;
+    }
+    .date-input {
+      padding: 7px 9px;
+      border: 1px solid #c9d7e6;
+      border-radius: 8px;
+      font: 13px inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+    }
+    .chip.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+    .chip.preset.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    .snap-strip {
+      padding: 12px 16px;
+      background: #f5faf9;
+      border-bottom: 1px solid #d5ece7;
+    }
+    .snap-strip h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--brand);
+    }
+    .snap-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .snap-item {
+      background: #fff;
+      border: 1px solid #cfe6e1;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .snap-item:hover { border-color: var(--brand); }
+    .snap-qty {
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--brand);
+      font-variant-numeric: tabular-nums;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+    }
+    th {
+      text-align: left;
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #f7faff;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #edf2f8;
+      vertical-align: middle;
+      font-size: 13px;
+    }
+    tr:hover td { background: #f9fcff; }
+    .mono {
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .time-cell { white-space: nowrap; color: #364e68; font-size: 12px; }
+    .code-cell { white-space: nowrap; }
+    .code-main { font-weight: 700; color: #1b3654; display: block; }
+    .code-sub { font-size: 11px; color: var(--muted); }
+    .prod-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+      font: 700 13px/1.4 inherit;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .prod-btn:hover { color: var(--brand); text-decoration: underline; background: none; }
+    .opt-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .qty-flow {
+      white-space: nowrap;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .qty-prev { color: var(--muted); }
+    .qty-arrow { color: #96a8bc; margin: 0 4px; }
+    .qty-new { color: var(--text); font-size: 14px; }
+    .delta {
+      display: inline-block;
+      min-width: 52px;
+      text-align: center;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-weight: 800;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta.plus { background: var(--brand-bg); color: var(--brand); }
+    .delta.minus { background: var(--red-bg); color: var(--red); }
+    .delta.zero { background: #edf2f8; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+    .badge.order { background: var(--blue-bg); color: var(--blue); }
+    .badge.cancel { background: var(--purple-bg); color: var(--purple); }
+    .badge.manual_increase { background: var(--brand-bg); color: var(--brand); }
+    .badge.manual_decrease { background: var(--red-bg); color: var(--red); }
+    .badge.init { background: #edf2f8; color: #54697f; }
+    .cause-detail { color: #314963; font-size: 12px; }
+    .src-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #edf3fa;
+      color: #4a637c;
+    }
+    .src-tag.live { background: #e3f7ec; color: #0a6b48; }
+    .empty {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty b { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
+    dialog {
+      border: none;
+      border-radius: 16px;
+      padding: 22px 24px;
+      max-width: 600px;
+      width: 92vw;
+      box-shadow: 0 18px 50px rgba(14, 30, 54, 0.24);
+      color: var(--text);
+    }
+    dialog::backdrop { background: rgba(14, 30, 54, 0.45); }
+    .dlg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .dlg-head h2 { margin: 0; font-size: 17px; }
+    .url-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #f3f7fc;
+      border: 1px solid #d1dfee;
+      border-radius: 9px;
+      padding: 9px 11px;
+      margin: 10px 0 14px;
+      font-size: 13px;
+    }
+    .url-box code { flex: 1; word-break: break-all; font-family: Consolas, monospace; font-weight: 700; color: #0d4b7c; }
+    .steps { margin: 0; padding-left: 20px; line-height: 1.75; font-size: 13px; }
+    .steps li { margin-bottom: 4px; }
+    .small-muted { font-size: 12px; color: var(--muted); }
+    .auto-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div class="title-group">
+        <h1>📦 카페24 재고 변동이력</h1>
+        <span class="pill" id="statusPill"><span class="dot"></span><span id="statusText">상태 확인 중...</span></span>
+        <span class="pill" id="snapPill">기준 스냅샷 확인 중</span>
+      </div>
+      <div class="actions">
+        <label class="auto-lbl"><input type="checkbox" id="chkAutoRefresh" checked /> 30초 자동 새로고침</label>
+        <button id="btnSyncStock" class="primary">🔄 전체 재고 스냅샷 동기화</button>
+        <button id="btnCsv">📥 CSV 다운로드</button>
+        <button id="btnGuide">⚙️ 웹훅 연결 가이드</button>
+      </div>
+    </header>
+
+    <div id="topBanner" class="banner" style="display:none"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="label">조회된 변동 이력</div>
+        <div class="val" id="kpiTotal">-</div>
+        <div class="sub" id="kpiTotalSub">현재 필터 기준</div>
+      </div>
+      <div class="kpi">
+        <div class="label">관리자 수동 수정 / 입고</div>
+        <div class="val" id="kpiManual">-</div>
+        <div class="sub">주문·취소 외 직접 수량 변경</div>
+      </div>
+      <div class="kpi">
+        <div class="label">주문 차감 · 취소 복구</div>
+        <div class="val" id="kpiOrder">-</div>
+        <div class="sub" id="kpiOrderSub">자동 주문 대조 결과</div>
+      </div>
+      <div class="kpi">
+        <div class="label">총 변동 수량 합계</div>
+        <div class="val" id="kpiDelta">-</div>
+        <div class="sub" id="kpiDeltaSub">증가 / 차감 합계</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="filter-bar">
+        <div class="filter-row">
+          <div class="search-box">
+            <input type="text" id="qInput" placeholder="상품명, 바코드(자체상품코드), 주문번호 검색..." />
+            <button type="button" class="search-clear" id="btnClearQ" title="검색어 지우기" style="display:none">×</button>
+          </div>
+          <div class="chips" id="presetChips">
+            <button type="button" class="chip preset" data-days="1">오늘</button>
+            <button type="button" class="chip preset" data-days="3">3일</button>
+            <button type="button" class="chip preset active" data-days="7">7일</button>
+            <button type="button" class="chip preset" data-days="30">30일</button>
+            <button type="button" class="chip preset" data-days="0">전체</button>
+          </div>
+          <input type="date" id="dateFrom" class="date-input" />
+          <span class="small-muted">~</span>
+          <input type="date" id="dateTo" class="date-input" />
+          <button type="button" id="btnSearch">조회</button>
+        </div>
+
+        <div class="filter-row" style="justify-content:space-between">
+          <div class="chips" id="causeChips">
+            <button type="button" class="chip active" data-cause="all">전체</button>
+            <button type="button" class="chip" data-cause="manual">수동 수정만</button>
+            <button type="button" class="chip" data-cause="manual_increase">수동 증가 (+)</button>
+            <button type="button" class="chip" data-cause="manual_decrease">수동 차감 (-)</button>
+            <button type="button" class="chip" data-cause="order">주문 차감</button>
+            <button type="button" class="chip" data-cause="cancel">취소/반품 복구</button>
+          </div>
+          <div id="productFilterBar" style="display:none;align-items:center;gap:8px">
+            <span class="pill ok" id="productFilterLabel"></span>
+            <button type="button" id="btnClearProduct">전체 상품 보기</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="snapStrip" class="snap-strip" style="display:none">
+        <h3>검색된 상품의 현재 카페24 재고 (클릭 시 해당 상품 이력만 보기)</h3>
+        <div class="snap-list" id="snapList"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>변동 시각</th>
+              <th>바코드 / 상품코드</th>
+              <th>상품명 (클릭: 단일 상품 타임라인)</th>
+              <th>이전 → 변경</th>
+              <th>증감</th>
+              <th>추정 원인</th>
+              <th>감지</th>
+              <th>관리자</th>
+            </tr>
+          </thead>
+          <tbody id="histBody">
+            <tr><td colspan="8" class="empty">데이터를 불러오는 중입니다...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="guideDlg">
+    <div class="dlg-head">
+      <h2>⚙️ 카페24 실시간 웹훅(90075) 연결 안내</h2>
+      <button type="button" id="btnCloseGuide">닫기</button>
+    </div>
+    <p class="small-muted" style="margin:0 0 8px">
+      기존 <b>이가라인 애널리틱스</b> 카페24 앱에 웹훅 주소 1줄만 추가하면, 어떤 PC/모바일에서든 재고가 바뀔 때마다 실시간으로 기록됩니다. (별도 앱 심사 불필요)
+    </p>
+    <div class="url-box">
+      <code id="webhookUrlCode"></code>
+      <button type="button" id="btnCopyWebhook" class="primary">주소 복사</button>
+    </div>
+    <ol class="steps">
+      <li><a href="https://developers.cafe24.com" target="_blank" rel="noopener">카페24 개발자센터(developers.cafe24.com)</a> 로그인 → 기존 <b>이가라인 애널리틱스</b> 앱 선택</li>
+      <li>좌측 메뉴 <b>앱 설정 → 웹훅(Webhook) 설정</b> 클릭</li>
+      <li>이벤트 목록에서 <b><code>90075</code> (쇼핑몰 품목 재고가 변동된 경우)</b> 체크 <i>(선택: <code>90150</code> 품절상태 변경도 함께 체크 가능)</i></li>
+      <li><b>Endpoint URL</b>에 위 주소를 붙여넣고 저장 후, 우측 상단의 <b>전체 재고 스냅샷 동기화</b>를 1회 눌러 기준 재고를 저장하면 완료!</li>
+    </ol>
+    <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <span id="webhookPingResult" class="small-muted"></span>
+      <button type="button" id="btnPingWebhook">웹훅 수신 주소 상태 점검</button>
+    </div>
+  </dialog>
+
+  <script>
+    const API_BASE = 'https://uewalkiqsqksdzjuxanq.supabase.co/functions/v1/cafe24-stock';
+    const WEBHOOK_URL = API_BASE + '/webhook';
+
+    const state = {
+      q: '',
+      cause: 'all',
+      days: 7,
+      from: '',
+      to: '',
+      productNo: '',
+      productLabel: '',
+      items: [],
+      summary: null,
+      loading: false
+    };
+
+    const $ = id => document.getElementById(id);
+    const fmtNum = n => Number(n || 0).toLocaleString('ko-KR');
+
+    function kstDateStr(daysAgo = 0) {
+      const d = new Date(Date.now() + 9 * 3600 * 1000 - daysAgo * 86400000);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function fmtKstTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      const k = new Date(d.getTime() + 9 * 3600 * 1000);
+      const y = k.getUTCFullYear();
+      const m = String(k.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(k.getUTCDate()).padStart(2, '0');
+      const hh = String(k.getUTCHours()).padStart(2, '0');
+      const mm = String(k.getUTCMinutes()).padStart(2, '0');
+      const ss = String(k.getUTCSeconds()).padStart(2, '0');
+      return `${y}-${m}-${day} ${hh}:${mm}:${ss}`;
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    const CAUSE_LABEL = {
+      order: '주문 차감',
+      cancel: '취소/반품 복구',
+      manual_increase: '수동 증가/입고',
+      manual_decrease: '수동 차감',
+      init: '초기 기록'
+    };
+
+    function showBanner(html, type = '') {
+      const b = $('topBanner');
+      if (!html) { b.style.display = 'none'; b.innerHTML = ''; return; }
+      b.className = 'banner' + (type ? ' ' + type : '');
+      b.innerHTML = html;
+      b.style.display = 'flex';
+    }
+
+    function applyDays(days) {
+      state.days = days;
+      document.querySelectorAll('#presetChips .chip').forEach(c => {
+        c.classList.toggle('active', Number(c.dataset.days) === days);
+      });
+      if (days > 0) {
+        state.from = kstDateStr(days - 1);
+        state.to = kstDateStr(0);
+      } else {
+        state.from = '';
+        state.to = '';
+      }
+      $('dateFrom').value = state.from;
+      $('dateTo').value = state.to;
+    }
+
+    function renderSummary(s) {
+      if (!s) return;
+      $('kpiTotal').textContent = fmtNum(s.totalEvents) + '건';
+      $('kpiManual').textContent = fmtNum(s.manualCount) + '건';
+      $('kpiOrder').textContent = `${fmtNum(s.orderCount)} / ${fmtNum(s.cancelCount)}`;
+      $('kpiOrderSub').textContent = `주문 차감 ${fmtNum(s.orderCount)}건 · 취소 복구 ${fmtNum(s.cancelCount)}건`;
+      const net = s.totalAdded - s.totalSubtracted;
+      $('kpiDelta').textContent = (net > 0 ? '+' : '') + fmtNum(net);
+      $('kpiDeltaSub').textContent = `증가 +${fmtNum(s.totalAdded)} / 차감 -${fmtNum(s.totalSubtracted)}`;
+
+      const pill = $('statusPill');
+      const txt = $('statusText');
+      if (s.lastWebhookAt) {
+        pill.className = 'pill ok';
+        txt.textContent = '실시간 웹훅 수신 중 · 최근 ' + fmtKstTime(s.lastWebhookAt).slice(5, 16);
+      } else if (s.tokenValid) {
+        pill.className = 'pill warn';
+        txt.textContent = '웹훅 수신 대기 중 (90075 연결 필요)';
+      } else {
+        pill.className = 'pill warn';
+        txt.textContent = 'Cafe24 API 재인증 필요';
+      }
+
+      const snapPill = $('snapPill');
+      snapPill.className = s.snapshotCount > 0 ? 'pill ok' : 'pill warn';
+      snapPill.textContent = s.snapshotCount > 0
+        ? `추적 중 ${fmtNum(s.snapshotCount)}개 품목`
+        : '기준 스냅샷 없음 (동기화 필요)';
+
+      if (s.snapshotCount === 0) {
+        showBanner(
+          `<span>아직 초기 재고 기준 스냅샷이 없습니다. 우측 상단의 <b>🔄 전체 재고 스냅샷 동기화</b>를 먼저 1회 눌러 전체 상품의 현재고를 저장해 주세요.</span>` +
+          `<button type="button" class="primary" onclick="runSync()">지금 스냅샷 생성</button>`
+        );
+      } else if (!s.lastWebhookAt) {
+        showBanner(
+          `<span>기준 스냅샷 <b>${fmtNum(s.snapshotCount)}개 품목</b> 준비 완료! 카페24 개발자센터에서 웹훅 <b>90075</b>만 연결하면 실시간 자동 기록이 시작됩니다.</span>` +
+          `<button type="button" onclick="openGuide()">웹훅 주소 보기</button>`,
+          'info'
+        );
+      } else {
+        showBanner('');
+      }
+    }
+
+    function renderMatchedSnapshots(snaps) {
+      const strip = $('snapStrip');
+      const list = $('snapList');
+      if (!state.q || !snaps || !snaps.length) {
+        strip.style.display = 'none';
+        list.innerHTML = '';
+        return;
+      }
+      strip.style.display = 'block';
+      list.innerHTML = snaps.map(s => `
+        <div class="snap-item" data-pno="${s.product_no}" data-pname="${esc(s.product_name)}">
+          <div>
+            <b>${esc(s.product_name)}</b>
+            ${s.option_value ? `<span class="small-muted"> (${esc(s.option_value)})</span>` : ''}
+            <div class="small-muted mono">${esc(s.custom_product_code || s.product_code || s.variant_code)}</div>
+          </div>
+          <span class="snap-qty">현재고 ${fmtNum(s.quantity)}</span>
+        </div>
+      `).join('');
+      list.querySelectorAll('.snap-item').forEach(el => {
+        el.onclick = () => selectProduct(el.dataset.pno, el.dataset.pname);
+      });
+    }
+
+    function renderRows(items) {
+      const tbody = $('histBody');
+      if (!items || !items.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty"><b>조건에 맞는 재고 변동 이력이 없습니다.</b>검색어·기간·원인 필터를 조정하거나, 스냅샷 동기화 후 변동이 발생하면 여기에 실시간 표시됩니다.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = items.map(r => {
+        const prevTxt = r.prev_qty === null || r.prev_qty === undefined ? '최초' : fmtNum(r.prev_qty);
+        const newTxt = fmtNum(r.new_qty);
+        const d = r.delta;
+        const deltaCls = d === null || d === undefined || d === 0 ? 'zero' : d > 0 ? 'plus' : 'minus';
+        const deltaTxt = d === null || d === undefined ? '초기' : (d > 0 ? '+' : '') + fmtNum(d);
+        const causeCls = CAUSE_LABEL[r.cause] ? r.cause : 'init';
+        const causeLabel = CAUSE_LABEL[r.cause] || r.cause;
+        const isLive = r.source === 'webhook' || r.source === 'webhook_90150';
+        const srcTxt = isLive ? '실시간 웹훅' : '스냅샷 대조';
+        const adminUrl = `https://art3426.cafe24.com/disp/admin/shop1/product/productregister?product_no=${encodeURIComponent(r.product_no)}`;
+
+        return `
+          <tr>
+            <td class="time-cell mono">${esc(fmtKstTime(r.occurred_at))}</td>
+            <td class="code-cell">
+              <span class="code-main mono">${esc(r.custom_product_code || '-')}</span>
+              <span class="code-sub mono">${esc(r.product_code || '')} ${r.variant_code && r.variant_code !== r.product_code ? '· ' + esc(r.variant_code) : ''}</span>
+            </td>
+            <td>
+              <button type="button" class="prod-btn" data-pno="${r.product_no}" data-pname="${esc(r.product_name)}">${esc(r.product_name)}</button>
+              ${r.option_value ? `<span class="opt-sub">옵션: ${esc(r.option_value)}</span>` : ''}
+            </td>
+            <td class="qty-flow">
+              <span class="qty-prev">${prevTxt}</span>
+              <span class="qty-arrow">→</span>
+              <span class="qty-new">${newTxt}</span>
+            </td>
+            <td><span class="delta ${deltaCls}">${deltaTxt}</span></td>
+            <td>
+              <span class="badge ${causeCls}">${esc(causeLabel)}</span>
+              <span class="cause-detail">${esc(r.cause_detail || '')}</span>
+            </td>
+            <td><span class="src-tag ${isLive ? 'live' : ''}">${srcTxt}</span></td>
+            <td><a class="btn-link" style="padding:4px 8px;font-size:11px" href="${adminUrl}" target="_blank" rel="noopener">수정창</a></td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.prod-btn').forEach(btn => {
+        btn.onclick = () => selectProduct(btn.dataset.pno, btn.dataset.pname);
+      });
+    }
+
+    function selectProduct(pno, pname) {
+      state.productNo = String(pno || '');
+      state.productLabel = pname || ('상품 #' + pno);
+      $('productFilterBar').style.display = state.productNo ? 'inline-flex' : 'none';
+      $('productFilterLabel').textContent = '단일 상품: ' + state.productLabel;
+      loadHistory();
+    }
+
+    async function loadHistory({ silent = false } = {}) {
+      if (state.loading) return;
+      state.loading = true;
+      if (!silent) {
+        $('histBody').innerHTML = `<tr><td colspan="8" class="empty">불러오는 중...</td></tr>`;
+      }
+      try {
+        const params = new URLSearchParams();
+        if (state.q) params.set('q', state.q);
+        if (state.cause && state.cause !== 'all') params.set('cause', state.cause);
+        if (state.from) params.set('from', state.from);
+        if (state.to) params.set('to', state.to);
+        if (state.productNo) params.set('product_no', state.productNo);
+        params.set('limit', '300');
+
+        const res = await fetch(API_BASE + '/history?' + params.toString());
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '조회 실패');
+
+        state.items = data.items || [];
+        state.summary = data.summary || null;
+        renderSummary(state.summary);
+        renderMatchedSnapshots(data.matchedSnapshots || []);
+        renderRows(state.items);
+      } catch (err) {
+        showBanner(`<span>오류: ${esc(err.message)}</span>`);
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    async function runSync() {
+      const btn = $('btnSyncStock');
+      btn.disabled = true;
+      const orig = btn.textContent;
+      btn.textContent = '동기화 중... (약 10초)';
+      try {
+        const res = await fetch(API_BASE + '/sync', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '동기화 실패');
+        const msg = data.isBaseline
+          ? `초기 기준 스냅샷 완료! 총 ${fmtNum(data.snapshotsSaved)}개 품목의 현재고를 저장했습니다.`
+          : `재고 스냅샷 대조 완료! ${fmtNum(data.snapshotsSaved)}개 품목 확인 · 새 변동 ${fmtNum(data.changesRecorded)}건 기록됨.`;
+        showBanner(`<span>${esc(msg)}</span>`, 'ok');
+        await loadHistory({ silent: true });
+      } catch (err) {
+        showBanner(`<span>동기화 실패: ${esc(err.message)}</span>`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    function downloadCsv() {
+      if (!state.items.length) return alert('다운로드할 이력이 없습니다.');
+      const headers = ['변동시각(KST)', '자체상품코드(바코드)', '상품코드', '품목코드', '상품명', '옵션', '이전수량', '변경수량', '증감', '원인분류', '상세원인', '주문번호', '감지경로'];
+      const escCsv = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [headers.map(escCsv).join(',')];
+      for (const r of state.items) {
+        lines.push([
+          fmtKstTime(r.occurred_at),
+          r.custom_product_code || '',
+          r.product_code || '',
+          r.variant_code || '',
+          r.product_name || '',
+          r.option_value || '',
+          r.prev_qty ?? '',
+          r.new_qty ?? '',
+          r.delta ?? '',
+          CAUSE_LABEL[r.cause] || r.cause,
+          r.cause_detail || '',
+          r.order_id || '',
+          r.source === 'webhook' ? '실시간웹훅' : '스냅샷대조'
+        ].map(escCsv).join(','));
+      }
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `이가라인_재고변동이력_${kstDateStr(0)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function openGuide() {
+      $('webhookUrlCode').textContent = WEBHOOK_URL;
+      $('webhookPingResult').textContent = '';
+      $('guideDlg').showModal();
+    }
+
+    window.runSync = runSync;
+    window.openGuide = openGuide;
+
+    // 이벤트 바인딩
+    let qTimer = null;
+    $('qInput').addEventListener('input', () => {
+      state.q = $('qInput').value.trim();
+      $('btnClearQ').style.display = state.q ? 'block' : 'none';
+      clearTimeout(qTimer);
+      qTimer = setTimeout(() => loadHistory(), 320);
+    });
+    $('qInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { clearTimeout(qTimer); loadHistory(); }
+    });
+    $('btnClearQ').onclick = () => {
+      $('qInput').value = '';
+      state.q = '';
+      $('btnClearQ').style.display = 'none';
+      loadHistory();
+    };
+
+    document.querySelectorAll('#presetChips .chip').forEach(c => {
+      c.onclick = () => { applyDays(Number(c.dataset.days)); loadHistory(); };
+    });
+    $('dateFrom').onchange = () => { state.from = $('dateFrom').value; state.days = -1; document.querySelectorAll('#presetChips .chip').forEach(c => c.classList.remove('active')); };
+    $('dateTo').onchange = () => { state.to = $('dateTo').value; state.days = -1; document.querySelectorAll('#presetChips .chip').forEach(c => c.classList.remove('active')); };
+    $('btnSearch').onclick = () => loadHistory();
+
+    document.querySelectorAll('#causeChips .chip').forEach(c => {
+      c.onclick = () => {
+        state.cause = c.dataset.cause;
+        document.querySelectorAll('#causeChips .chip').forEach(x => x.classList.toggle('active', x === c));
+        loadHistory();
+      };
+    });
+
+    $('btnClearProduct').onclick = () => selectProduct('', '');
+    $('btnSyncStock').onclick = () => runSync();
+    $('btnCsv').onclick = () => downloadCsv();
+    $('btnGuide').onclick = () => openGuide();
+    $('btnCloseGuide').onclick = () => $('guideDlg').close();
+    $('btnCopyWebhook').onclick = async () => {
+      const txt = $('webhookUrlCode').textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+        $('btnCopyWebhook').textContent = '복사 완료!';
+        setTimeout(() => { $('btnCopyWebhook').textContent = '주소 복사'; }, 1500);
+      } catch {
+        prompt('아래 주소를 복사하세요:', txt);
+      }
+    };
+    $('btnPingWebhook').onclick = async () => {
+      $('webhookPingResult').textContent = '확인 중...';
+      try {
+        const r = await fetch(WEBHOOK_URL);
+        const d = await r.json();
+        $('webhookPingResult').textContent = d.ok ? `정상 수신 대기 중 (${d.mallId} · 이벤트 ${d.supportedEvents.join(', ')})` : '응답 오류';
+      } catch (e) {
+        $('webhookPingResult').textContent = '연결 실패: ' + e.message;
+      }
+    };
+
+    // 초기 로드 + 30초 자동 새로고침
+    applyDays(7);
+    loadHistory();
+    setInterval(() => {
+      if ($('chkAutoRefresh').checked && document.visibilityState === 'visible') {
+        loadHistory({ silent: true });
+      }
+    }, 30000);
+  </script>
+</body>
+</html>
