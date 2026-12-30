@@ -343,6 +343,7 @@
     .badge.cancel { background: var(--purple-bg); color: var(--purple); }
     .badge.manual_increase { background: var(--brand-bg); color: var(--brand); }
     .badge.manual_decrease { background: var(--red-bg); color: var(--red); }
+    .badge.new_product { background: #e0f2fe; color: #0369a1; }
     .badge.init { background: #edf2f8; color: #54697f; }
     .cause-detail { color: #314963; font-size: 12px; }
     .src-tag {
@@ -472,6 +473,7 @@
             <button type="button" class="chip" data-cause="manual">수동 수정만</button>
             <button type="button" class="chip" data-cause="manual_increase">수동 증가 (+)</button>
             <button type="button" class="chip" data-cause="manual_decrease">수동 차감 (-)</button>
+            <button type="button" class="chip" data-cause="new_product">신규 등록</button>
             <button type="button" class="chip" data-cause="order">주문 차감</button>
             <button type="button" class="chip" data-cause="cancel">취소/반품 복구</button>
           </div>
@@ -511,7 +513,7 @@
 
   <dialog id="guideDlg">
     <div class="dlg-head">
-      <h2>⚙️ 카페24 실시간 웹훅(90075) 연결 안내</h2>
+      <h2>⚙️ 카페24 실시간 웹훅(90075 · 90001) 연결 안내</h2>
       <button type="button" id="btnCloseGuide">닫기</button>
     </div>
     <p class="small-muted" style="margin:0 0 8px">
@@ -524,7 +526,7 @@
     <ol class="steps">
       <li><a href="https://developers.cafe24.com" target="_blank" rel="noopener">카페24 개발자센터(developers.cafe24.com)</a> 로그인 → 기존 <b>이가라인 애널리틱스</b> 앱 선택</li>
       <li>좌측 메뉴 <b>앱 설정 → 웹훅(Webhook) 설정</b> 클릭</li>
-      <li>이벤트 목록에서 <b><code>90075</code> (쇼핑몰 품목 재고가 변동된 경우)</b> 체크 <i>(선택: <code>90150</code> 품절상태 변경도 함께 체크 가능)</i></li>
+      <li>이벤트 목록에서 <b><code>90075</code> (쇼핑몰 품목 재고가 변동된 경우)</b> 및 <b><code>90001</code> (쇼핑몰에 상품이 등록된 경우)</b> 체크 <i>(선택: <code>90150</code> 품절상태 변경도 함께 체크 가능)</i></li>
       <li><b>Endpoint URL</b>에 위 주소를 붙여넣고 저장 후, 우측 상단의 <b>전체 재고 스냅샷 동기화</b>를 1회 눌러 기준 재고를 저장하면 완료!</li>
     </ol>
     <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -583,6 +585,7 @@
       cancel: '취소/반품 복구',
       manual_increase: '수동 증가/입고',
       manual_decrease: '수동 차감',
+      new_product: '신규 등록',
       init: '초기 기록'
     };
 
@@ -626,8 +629,8 @@
         pill.className = 'pill ok';
         txt.textContent = '실시간 웹훅 수신 중 · 최근 ' + fmtKstTime(s.lastWebhookAt).slice(5, 16);
       } else if (s.tokenValid) {
-        pill.className = 'pill warn';
-        txt.textContent = '웹훅 수신 대기 중 (90075 연결 필요)';
+        pill.className = 'pill ok';
+        txt.textContent = '실시간 웹훅 연결됨 (변동 대기 중)';
       } else {
         pill.className = 'pill warn';
         txt.textContent = 'Cafe24 API 재인증 필요';
@@ -644,11 +647,10 @@
           `<span>아직 초기 재고 기준 스냅샷이 없습니다. 우측 상단의 <b>🔄 전체 재고 스냅샷 동기화</b>를 먼저 1회 눌러 전체 상품의 현재고를 저장해 주세요.</span>` +
           `<button type="button" class="primary" onclick="runSync()">지금 스냅샷 생성</button>`
         );
-      } else if (!s.lastWebhookAt) {
+      } else if (!s.tokenValid) {
         showBanner(
-          `<span>기준 스냅샷 <b>${fmtNum(s.snapshotCount)}개 품목</b> 준비 완료! 카페24 개발자센터에서 웹훅 <b>90075</b>만 연결하면 실시간 자동 기록이 시작됩니다.</span>` +
-          `<button type="button" onclick="openGuide()">웹훅 주소 보기</button>`,
-          'info'
+          `<span>Cafe24 API 인증 토큰을 갱신해야 합니다.</span>` +
+          `<button type="button" onclick="openGuide()">연결 안내 보기</button>`
         );
       } else {
         showBanner('');
@@ -693,7 +695,7 @@
         const deltaTxt = d === null || d === undefined ? '초기' : (d > 0 ? '+' : '') + fmtNum(d);
         const causeCls = CAUSE_LABEL[r.cause] ? r.cause : 'init';
         const causeLabel = CAUSE_LABEL[r.cause] || r.cause;
-        const isLive = r.source === 'webhook' || r.source === 'webhook_90150';
+        const isLive = String(r.source || '').startsWith('webhook');
         const srcTxt = isLive ? '실시간 웹훅' : '스냅샷 대조';
         const adminUrl = `https://art3426.cafe24.com/disp/admin/shop1/product/productregister?product_no=${encodeURIComponent(r.product_no)}`;
 
@@ -809,7 +811,7 @@
           CAUSE_LABEL[r.cause] || r.cause,
           r.cause_detail || '',
           r.order_id || '',
-          r.source === 'webhook' ? '실시간웹훅' : '스냅샷대조'
+          String(r.source || '').startsWith('webhook') ? '실시간웹훅' : '스냅샷대조'
         ].map(escCsv).join(','));
       }
       const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
