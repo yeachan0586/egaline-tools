@@ -361,6 +361,24 @@
       color: #4a637c;
     }
     .src-tag.live { background: #e3f7ec; color: #0a6b48; }
+    .worker-tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #eef2ff;
+      color: #312e81;
+      cursor: pointer;
+    }
+    .worker-tag:hover { background: #e0e7ff; }
+    .worker-tag.unknown {
+      background: #f1f5f9;
+      color: #94a3b8;
+      font-weight: 500;
+      cursor: default;
+    }
     .empty {
       padding: 48px 20px;
       text-align: center;
@@ -455,7 +473,7 @@
       <div class="filter-bar">
         <div class="filter-row">
           <div class="search-box">
-            <input type="text" id="qInput" placeholder="상품명, 바코드(자체상품코드), 주문번호 검색..." />
+            <input type="text" id="qInput" placeholder="상품명, 바코드(자체상품코드), 주문번호, 작업자 검색..." />
             <button type="button" class="search-clear" id="btnClearQ" title="검색어 지우기" style="display:none">×</button>
           </div>
           <div class="chips" id="presetChips">
@@ -482,9 +500,15 @@
             <button type="button" class="chip" data-cause="cancel_restored">취소 · 재고복원</button>
             <button type="button" class="chip" data-cause="cancel_no_restore">취소 · 복원안함</button>
           </div>
-          <div id="productFilterBar" style="display:none;align-items:center;gap:8px">
-            <span class="pill ok" id="productFilterLabel"></span>
-            <button type="button" id="btnClearProduct">전체 상품 보기</button>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select id="workerSelect" class="date-input" title="작업자 필터">
+              <option value="all">작업자: 전체</option>
+              <option value="__unknown__">작업자 미확인</option>
+            </select>
+            <div id="productFilterBar" style="display:none;align-items:center;gap:8px">
+              <span class="pill ok" id="productFilterLabel"></span>
+              <button type="button" id="btnClearProduct">전체 상품 보기</button>
+            </div>
           </div>
         </div>
       </div>
@@ -504,12 +528,13 @@
               <th>이전 → 변경</th>
               <th>증감</th>
               <th>추정 원인</th>
+              <th>작업자</th>
               <th>감지</th>
               <th>관리자</th>
             </tr>
           </thead>
           <tbody id="histBody">
-            <tr><td colspan="8" class="empty">데이터를 불러오는 중입니다...</td></tr>
+            <tr><td colspan="9" class="empty">데이터를 불러오는 중입니다...</td></tr>
           </tbody>
         </table>
       </div>
@@ -547,12 +572,14 @@
     const state = {
       q: '',
       cause: 'all',
+      worker: 'all',
       days: 7,
       from: '',
       to: '',
       productNo: '',
       productLabel: '',
       items: [],
+      workers: [],
       summary: null,
       loading: false
     };
@@ -691,10 +718,23 @@
       });
     }
 
+    function renderWorkerOptions(workers) {
+      const sel = $('workerSelect');
+      const cur = state.worker || 'all';
+      const opts = [
+        `<option value="all">작업자: 전체</option>`,
+        ...(workers || []).map(w => `<option value="${esc(w)}">👤 ${esc(w)}</option>`),
+        `<option value="__unknown__">미확인 (모바일/미설치)</option>`
+      ];
+      sel.innerHTML = opts.join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+      else sel.value = 'all';
+    }
+
     function renderRows(items) {
       const tbody = $('histBody');
       if (!items || !items.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty"><b>조건에 맞는 재고 변동 이력이 없습니다.</b>검색어·기간·원인 필터를 조정하거나, 스냅샷 동기화 후 변동이 발생하면 여기에 실시간 표시됩니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty"><b>조건에 맞는 재고 변동 이력이 없습니다.</b>검색어·기간·원인·작업자 필터를 조정하거나, 변동이 발생하면 여기에 실시간 표시됩니다.</td></tr>`;
         return;
       }
       tbody.innerHTML = items.map(r => {
@@ -732,6 +772,7 @@
               <span class="badge ${causeCls}">${esc(causeLabel)}</span>
               <span class="cause-detail">${esc(r.cause_detail || '')}</span>
             </td>
+            <td>${r.worker_name ? `<span class="worker-tag" data-worker="${esc(r.worker_name)}" title="${esc(r.worker_pc_id ? 'PC ID: ' + r.worker_pc_id : '클릭 시 이 작업자만 필터')}">${esc(r.worker_name)}</span>` : `<span class="worker-tag unknown">미확인</span>`}</td>
             <td><span class="src-tag ${isLive ? 'live' : ''}">${srcTxt}</span></td>
             <td><a class="btn-link" style="padding:4px 8px;font-size:11px" href="${adminUrl}" target="_blank" rel="noopener">수정창</a></td>
           </tr>
@@ -740,6 +781,13 @@
 
       tbody.querySelectorAll('.prod-btn').forEach(btn => {
         btn.onclick = () => selectProduct(btn.dataset.pno, btn.dataset.pname);
+      });
+      tbody.querySelectorAll('.worker-tag[data-worker]').forEach(el => {
+        el.onclick = () => {
+          state.worker = el.dataset.worker;
+          $('workerSelect').value = state.worker;
+          loadHistory();
+        };
       });
     }
 
@@ -755,12 +803,13 @@
       if (state.loading) return;
       state.loading = true;
       if (!silent) {
-        $('histBody').innerHTML = `<tr><td colspan="8" class="empty">불러오는 중...</td></tr>`;
+        $('histBody').innerHTML = `<tr><td colspan="9" class="empty">불러오는 중...</td></tr>`;
       }
       try {
         const params = new URLSearchParams();
         if (state.q) params.set('q', state.q);
         if (state.cause && state.cause !== 'all') params.set('cause', state.cause);
+        if (state.worker && state.worker !== 'all') params.set('worker', state.worker);
         if (state.from) params.set('from', state.from);
         if (state.to) params.set('to', state.to);
         if (state.productNo) params.set('product_no', state.productNo);
@@ -771,8 +820,10 @@
         if (!res.ok || !data.ok) throw new Error(data.error || '조회 실패');
 
         state.items = data.items || [];
+        state.workers = data.workers || [];
         state.summary = data.summary || null;
         renderSummary(state.summary);
+        renderWorkerOptions(state.workers);
         renderMatchedSnapshots(data.matchedSnapshots || []);
         renderRows(state.items);
       } catch (err) {
@@ -807,7 +858,7 @@
 
     function downloadCsv() {
       if (!state.items.length) return alert('다운로드할 이력이 없습니다.');
-      const headers = ['변동시각(KST)', '자체상품코드(바코드)', '상품코드', '품목코드', '상품명', '옵션', '이전수량', '변경수량', '증감', '원인분류', '상세원인', '주문번호', '감지경로'];
+      const headers = ['변동시각(KST)', '자체상품코드(바코드)', '상품코드', '품목코드', '상품명', '옵션', '이전수량', '변경수량', '증감', '원인분류', '상세원인', '주문번호', '작업자', 'PC식별자', '감지경로'];
       const escCsv = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
       const lines = [headers.map(escCsv).join(',')];
       for (const r of state.items) {
@@ -824,6 +875,8 @@
           CAUSE_LABEL[r.cause] || r.cause,
           r.cause_detail || '',
           r.order_id || '',
+          r.worker_name || '미확인',
+          r.worker_pc_id || '',
           String(r.source || '').startsWith('webhook') ? '실시간웹훅' : '스냅샷대조'
         ].map(escCsv).join(','));
       }
@@ -877,6 +930,10 @@
       };
     });
 
+    $('workerSelect').onchange = () => {
+      state.worker = $('workerSelect').value;
+      loadHistory();
+    };
     $('btnClearProduct').onclick = () => selectProduct('', '');
     $('btnSyncStock').onclick = () => runSync();
     $('btnCsv').onclick = () => downloadCsv();
